@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  保存方法：把本文件保存为 index.html，双击用浏览器打开即可运行。
+  完全离线：不需要后端、不需要构建工具、不依赖任何 CDN / 网络字体。
+  数据保存在浏览器 localStorage；「系统工具 → 恢复演示数据」可重置。
+  推荐浏览器：Chrome / Edge / Firefox 最新版。
+  ============================================================
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学校内部管理平台 · 高保真原型</title>
+<style>
+/* ===================== 1. 基础变量与重置 ===================== */
+:root{
+  --navy:#16283f; --navy2:#1e3350; --primary:#2b5b8b; --primary-l:#e8f1fa;
+  --bg:#f2f5f9; --card:#fff; --line:#e2e8f0; --text:#243447; --muted:#7b8a9e;
+  --ok:#1f9254; --ok-bg:#e7f6ed; --warn:#c47a12; --warn-bg:#fdf3e0;
+  --danger:#c0392b; --danger-bg:#fdecea; --gray-bg:#eef1f5;
+  --radius:10px; --shadow:0 1px 3px rgba(22,40,63,.07),0 6px 18px rgba(22,40,63,.04);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","WenQuanYi Micro Hei",sans-serif;
+  background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font-family:inherit;font-size:14px;color:inherit}
+button{cursor:pointer}
+a{color:var(--primary);text-decoration:none}
+.hidden{display:none !important}
+.grow{flex:1}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#c9d3df;border-radius:8px}
+
+/* ===================== 2. 登录页 ===================== */
+.login-page{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;
+  background:linear-gradient(135deg,#16283f 0%,#244a72 55%,#3a7ca5 100%);position:relative;overflow:hidden}
+.login-page:before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;
+  background:rgba(255,255,255,.045);top:-180px;right:-120px}
+.login-page:after{content:"";position:absolute;width:360px;height:360px;border-radius:50%;
+  background:rgba(255,255,255,.04);bottom:-140px;left:-80px}
+.login-card{position:relative;z-index:1;width:min(880px,100%);background:#fff;border-radius:16px;
+  padding:38px 40px 28px;box-shadow:0 24px 60px rgba(0,0,0,.28)}
+.login-brand{font-size:20px;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:10px}
+.login-brand small{font-size:12px;font-weight:400;color:var(--muted);border-left:1px solid var(--line);padding-left:10px}
+.login-card h2{margin:26px 0 4px;font-size:24px}
+.login-card>p{margin:0 0 24px;color:var(--muted)}
+.role-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.role-card{border:1px solid var(--line);border-radius:12px;padding:20px 18px;text-align:left;background:#fcfdff;
+  transition:.18s;position:relative}
+.role-card:hover{border-color:var(--primary);transform:translateY(-3px);box-shadow:0 10px 24px rgba(43,91,139,.14);background:#fff}
+.role-ico{font-size:32px;line-height:1}
+.role-card h3{margin:10px 0 2px;font-size:17px}
+.role-tag{display:inline-block;font-size:11px;color:var(--primary);background:var(--primary-l);padding:1px 8px;border-radius:20px;margin-bottom:10px}
+.role-card ul{margin:0;padding-left:16px;color:var(--muted);font-size:12.5px;line-height:1.9}
+.role-card .enter{display:block;margin-top:14px;color:var(--primary);font-weight:600;font-size:13px}
+.login-foot{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;text-align:center}
+
+/* ===================== 3. 主框架：侧栏 / 顶栏 / 内容 ===================== */
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:224px;flex:none;background:var(--navy);color:#c7d5e6;display:flex;flex-direction:column;
+  transition:width .2s;overflow:hidden}
+body.side-collapsed .sidebar{width:64px}
+.side-brand{height:60px;display:flex;align-items:center;gap:10px;padding:0 16px;flex:none;
+  border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap}
+.side-brand .logo{font-size:22px}
+.side-brand .brand-text{font-weight:700;color:#fff;font-size:15px;letter-spacing:.5px}
+.side-nav{flex:1;overflow-y:auto;padding:10px 8px 24px}
+.nav-group{margin-top:12px}
+.group-title{font-size:11px;color:#6f87a3;padding:6px 12px;letter-spacing:1px;white-space:nowrap}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;
+  white-space:nowrap;font-size:13.5px;margin:2px 0;color:#c7d5e6;transition:.15s}
+.nav-item:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-item.active{background:var(--primary);color:#fff;font-weight:600;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.nav-item .ico{font-size:16px;width:20px;text-align:center;flex:none}
+.nav-item.disabled{color:#63788f;cursor:default}
+.nav-item.disabled:hover{background:transparent;color:#63788f}
+.nav-item.disabled .ico{filter:grayscale(1);opacity:.55}
+body.side-collapsed .nav-label,body.side-collapsed .group-title,body.side-collapsed .brand-text{display:none}
+body.side-collapsed .nav-item{justify-content:center;padding:10px 0}
+body.side-collapsed .side-brand{justify-content:center;padding:0}
+.side-foot{padding:10px 14px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#58718e;white-space:nowrap}
+
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{height:60px;flex:none;background:#fff;border-bottom:1px solid var(--line);display:flex;
+  align-items:center;gap:14px;padding:0 20px;box-shadow:0 1px 2px rgba(0,0,0,.02);z-index:5}
+.icon-btn{border:0;background:transparent;font-size:17px;padding:6px 9px;border-radius:8px;color:var(--text)}
+.icon-btn:hover{background:var(--gray-bg)}
+.top-school{font-weight:700;font-size:15px;color:var(--navy);white-space:nowrap}
+.top-role{font-size:12px;color:var(--primary);background:var(--primary-l);padding:2px 10px;border-radius:20px;white-space:nowrap}
+.top-user{color:var(--muted);white-space:nowrap;font-size:13px}
+.bell{position:relative}
+.bell .dot{position:absolute;top:0;right:0;min-width:16px;height:16px;line-height:16px;text-align:center;
+  background:var(--danger);color:#fff;font-size:10px;border-radius:9px;padding:0 4px}
+.content{flex:1;overflow-y:auto;padding:22px 24px 40px}
+
+/* ===================== 4. 通用组件 ===================== */
+.page-head{margin-bottom:16px}
+.page-head h2{margin:0;font-size:20px;color:var(--navy);display:flex;align-items:center;gap:8px}
+.page-head p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:16px;margin-bottom:16px}
+.card-title{font-size:15px;font-weight:700;margin:0 0 12px;color:var(--navy);display:flex;align-items:center;gap:6px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.search,.sel,.inp{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 10px;outline:none;height:34px}
+.search{width:220px}
+.search:focus,.sel:focus,.inp:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-l)}
+textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;outline:none;width:100%;resize:vertical}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 14px;height:34px;
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;transition:.15s}
+.btn:hover{border-color:var(--primary);color:var(--primary)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.primary:hover{background:#24507c;color:#fff}
+.btn.danger{color:var(--danger);border-color:#f0c9c4}
+.btn.danger:hover{background:var(--danger-bg);border-color:var(--danger);color:var(--danger)}
+.btn.sm{height:28px;padding:3px 9px;font-size:12.5px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.table{width:100%;border-collapse:collapse;font-size:13px}
+.table th{background:#f7f9fc;color:#5a6b80;font-weight:600;text-align:left;padding:10px 10px;
+  border-bottom:1px solid var(--line);white-space:nowrap}
+.table td{padding:9px 10px;border-bottom:1px solid #f0f3f7;vertical-align:middle}
+.table tbody tr:hover{background:#f9fbfe}
+.table tbody tr:last-child td{border-bottom:0}
+.table .ops{white-space:nowrap}
+.table .ops .btn{margin-right:4px}
+.empty{text-align:center;color:var(--muted);padding:34px 10px}
+.badge{display:inline-block;font-size:11.5px;padding:1px 9px;border-radius:20px;background:var(--gray-bg);color:#5a6b80;white-space:nowrap}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.badge.danger{background:var(--danger-bg);color:var(--danger)}
+.pager{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:12px;color:var(--muted);font-size:12.5px}
+.pager .btn{height:28px;padding:2px 9px;font-size:12.5px}
+.pager .cur{background:var(--primary);color:#fff;border-color:var(--primary)}
+.list-area{overflow-x:auto}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:16px}
+.stat-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.stat-card .lb{color:var(--muted);font-size:12.5px;display:flex;align-items:center;gap:6px}
+.stat-card .num{font-size:28px;font-weight:700;color:var(--navy);line-height:1.35;margin-top:4px}
+.stat-card .sub{font-size:11.5px;color:var(--muted)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.two-col{grid-template-columns:1fr}.role-grid{grid-template-columns:1fr}.search{width:100%}}
+.bar-row{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:12.5px}
+.bar-row .bl{width:88px;flex:none;color:#5a6b80}
+.bar-wrap{flex:1;background:#eef2f7;border-radius:6px;height:12px;overflow:hidden}
+.bar{height:100%;background:linear-gradient(90deg,#4a86bf,#2b5b8b);border-radius:6px;min-width:2px}
+.bar.green{background:linear-gradient(90deg,#4fb37a,#1f9254)}
+.bar.orange{background:linear-gradient(90deg,#e5a94b,#c47a12)}
+.bar-row .bv{width:74px;text-align:right;flex:none;color:var(--text);font-weight:600}
+.mini-note{font-size:12px;color:var(--muted);margin-top:8px}
+.quick{display:flex;gap:10px;flex-wrap:wrap}
+.quick .q{border:1px dashed #cbd8e6;border-radius:8px;padding:9px 14px;background:#fafcff;cursor:pointer;font-size:13px}
+.quick .q:hover{border-color:var(--primary);color:var(--primary)}
+
+/* 树状组织 */
+.tree{font-size:13.5px}
+.tree-node{padding:5px 0 5px 0;position:relative}
+.tree-children{margin-left:22px;padding-left:14px;border-left:1px dashed #cbd8e6}
+.tree-line{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:7px;background:#f8fafc;margin:3px 0}
+.tree-line:hover{background:var(--primary-l)}
+.tree-line .t{font-weight:600;color:var(--navy)}
+.tree-line .m{color:var(--muted);font-size:12px}
+
+/* 课表 */
+.timetable{width:100%;border-collapse:separate;border-spacing:4px;font-size:12.5px}
+.timetable th{background:#f2f6fb;color:var(--navy);padding:8px;text-align:center;border-radius:6px}
+.timetable td{background:#fafcff;border:1px solid #eaf0f6;border-radius:6px;padding:8px 6px;text-align:center;height:52px;vertical-align:middle}
+.timetable td.rest{background:#f4f6f9;color:var(--muted);font-size:11px}
+.timetable .cname{font-weight:600;color:var(--primary)}
+.timetable .tname{color:var(--muted);font-size:11px}
+.timetable .period{background:#f2f6fb;font-weight:600;color:var(--navy);width:74px}
+
+/* 表单 / 弹窗 */
+.mask{position:fixed;inset:0;background:rgba(16,30,48,.48);z-index:100;display:flex;align-items:center;
+  justify-content:center;padding:20px;animation:fade .15s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{background:#fff;border-radius:12px;width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;
+  box-shadow:0 22px 60px rgba(0,0,0,.25);animation:pop .16s}
+@keyframes pop{from{transform:translateY(12px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+.modal.wide{width:min(760px,100%)}
+.modal-head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.modal-head h3{margin:0;font-size:16px;color:var(--navy)}
+.modal-body{padding:18px 20px;overflow-y:auto}
+.modal-foot{padding:12px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.form-grid{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:5px}
+.field.full{grid-column:1/-1}
+.field label{font-size:12.5px;color:#5a6b80}
+.field label .req{color:var(--danger)}
+.field .inp,.field select,.field textarea{width:100%}
+.field .hint{font-size:11px;color:var(--muted)}
+.detail-box{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:14px;white-space:pre-wrap;font-size:13.5px;line-height:1.8}
+.confirm-text{font-size:14px;line-height:1.8}
+
+/* Toast */
+#toastRoot{position:fixed;top:16px;right:16px;z-index:200;display:flex;flex-direction:column;gap:8px}
+.toast{min-width:220px;max-width:340px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--primary);
+  border-radius:8px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.14);font-size:13.5px;animation:slide .2s}
+.toast.ok{border-left-color:var(--ok)}.toast.warn{border-left-color:var(--warn)}.toast.info{border-left-color:var(--primary)}
+@keyframes slide{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+
+/* 点名 / 录入 */
+.att-list td{padding:7px 10px}
+.radio-group{display:flex;gap:12px;align-items:center}
+.radio-group label{display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12.5px}
+.score-input{width:90px;border:1px solid var(--line);border-radius:6px;padding:5px 8px;outline:none}
+.score-input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-l)}
+.form-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:14px}
+.form-row .f{display:flex;flex-direction:column;gap:5px}
+.form-row .f label{font-size:12px;color:#5a6b80}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+@media(max-width:700px){.kpi{grid-template-columns:repeat(2,1fr)}}
+.kpi .k{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fafcff}
+.kpi .k .l{font-size:12px;color:var(--muted)}
+.kpi .k .v{font-size:22px;font-weight:700;color:var(--navy)}
+</style>
+</head>
+<body>
+
+<!-- ===================== 登录页 ===================== -->
+<div id="loginPage" class="login-page">
+  <div class="login-card">
+    <div class="login-brand">🏫 桂林市示范中学 <small>学校内部管理平台 · 高保真原型</small></div>
+    <h2>请选择进入角色</h2>
+    <p>无需密码，点击卡片即可以对应身份登录，体验菜单与操作权限差异。</p>
+    <div class="role-grid">
+      <button class="role-card" data-act="login" data-role="admin">
+        <div class="role-ico">🛠️</div><h3>管理员</h3><span class="role-tag">全部菜单权限</span>
+        <ul><li>基础档案 / 教务 / 考勤 / 成绩</li><li>通知发布 / 审批中心</li><li>日志、导出、数据重置</li></ul>
+        <span class="enter">以管理员进入 →</span>
+      </button>
+      <button class="role-card" data-act="login" data-role="head">
+        <div class="role-ico">👩‍🏫</div><h3>班主任</h3><span class="role-tag">班级管理视角</span>
+        <ul><li>学生档案 / 课堂点名 / 请假</li><li>审批中心 / 成绩查看</li><li>通知发布与查看</li></ul>
+        <span class="enter">以班主任进入 →</span>
+      </button>
+      <button class="role-card" data-act="login" data-role="teacher">
+        <div class="role-ico">📖</div><h3>任课教师</h3><span class="role-tag">教学执行视角</span>
+        <ul><li>我的课表</li><li>成绩录入 / 成绩查看</li><li>通知查看与标记已读</li></ul>
+        <span class="enter">以任课教师进入 →</span>
+      </button>
+    </div>
+    <div class="login-foot">单文件离线原型 · 首次打开自动初始化演示数据 · 数据存储于浏览器 localStorage</div>
+  </div>
+</div>
+
+<!-- ===================== 主框架 ===================== -->
+<div id="app" class="app hidden">
+  <aside id="sidebar" class="sidebar"></aside>
+  <div class="main">
+    <header id="topbar" class="topbar"></header>
+    <main id="content" class="content"></main>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+/* ==================================================================
+ * 学校内部管理平台 · 单文件原型
+ * 代码分区：
+ *   A. 通用工具函数
+ *   B. 数据层（localStorage 统一读写 + 演示数据初始化）
+ *   C. 会话与权限（模拟登录 / 角色菜单 / 路由守卫）
+ *   D. UI 组件层（Toast / 弹窗表单 / 二次确认）
+ *   E. 通用列表渲染层（搜索、筛选、分页、CRUD）
+ *   F. 页面渲染层（各业务模块）
+ *   G. 动作分发与事件绑定
+ *   H. 启动入口
+ * ================================================================== */
+
+/* ===================== A. 通用工具函数 ===================== */
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const fmtDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => fmtDate(new Date());
+const shiftDay = n => { const d = new Date(); d.setDate(d.getDate()+n); return fmtDate(d); };
+const thisMonth = () => today().slice(0,7);
+const nowStr = () => { const d = new Date(); return `${fmtDate(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+const diffDays = (a,b) => Math.max(1, Math.round((new Date(b+'T00:00:00') - new Date(a+'T00:00:00'))/86400000) + 1);
+const uid = p => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const badge = (t,k) => `<span class="badge ${k||''}">${esc(t)}</span>`;
+const dayNames = ['周一','周二','周三','周四','周五'];
+const periodNames = ['第1节','第2节','第3节','第4节','第5节','第6节','第7节'];
+const ROLE_NAME = {admin:'超级管理员', head:'班主任', teacher:'任课教师', system:'系统'};
+
+/* ===================== B. 数据层 ===================== */
+/* 统一数据读写：所有业务只通过 DB 访问，后续接真实接口时替换本层即可 */
+const DB_KEY = 'SCHOOL_MGMT_DB_V1';
+const DB = {
+  _db: null,
+  get(){
+    if(!this._db){
+      const raw = localStorage.getItem(DB_KEY);
+      if(raw){ try{ this._db = JSON.parse(raw); }catch(e){ this._db = null; } }
+      if(!this._db){ this._db = initDemoData(); localStorage.setItem(DB_KEY, JSON.stringify(this._db)); }
+    }
+    return this._db;
+  },
+  save(){ localStorage.setItem(DB_KEY, JSON.stringify(this.get())); },
+  all(t){ return this.get()[t] || []; },
+  find(t,id){ return this.all(t).find(x => x.id === id); },
+  insert(t,obj){ this.get()[t].unshift(obj); this.save(); return obj; },
+  update(t,id,patch){ const r = this.find(t,id); if(r){ Object.assign(r,patch); this.save(); } return r; },
+  remove(t,id){ const d = this.get(); d[t] = d[t].filter(x => x.id !== id); this.save(); },
+  /* 操作日志：谁、什么角色、什么时间、做了什么 */
+  log(action){
+    const s = Auth.session();
+    this.get().logs.unshift({ id:uid('log'), user:s?s.name:'系统', role:s?s.role:'system', action, time:nowStr() });
+    if(this.get().logs.length > 300) this.get().logs.length = 300;
+    this.save();
+  },
+  reset(){ localStorage.removeItem(DB_KEY); this._db = null; return this.get(); }
+};
+
+/* 关联查询小工具 */
+const nameOf = (t,id,k='name') => { const r = DB.find(t,id); return r ? r[k] : '—'; };
+const clsName = id => nameOf('classes',id);
+const stuName = id => nameOf('students',id);
+const tchName = id => nameOf('teachers',id);
+const crsName = id => nameOf('courses',id);
+const examName = id => nameOf('exams',id);
+const grName = id => nameOf('grades',id);
+const classNameOfStudent = sid => { const s = DB.find('students',sid); return s ? clsName(s.classId) : '—'; };
+
+/* ---------- B2. 首次打开自动初始化一套完整演示数据 ---------- */
+function initDemoData(){
+  const campuses = [{id:'c1',name:'东校区'},{id:'c2',name:'西校区'}];
+  const grades = [
+    {id:'g1',name:'七年级',campusId:'c1'},
+    {id:'g2',name:'八年级',campusId:'c1'},
+    {id:'g3',name:'九年级',campusId:'c2'}
+  ];
+  const subjects = ['语文','数学','英语','物理','化学','生物','道德与法治','历史','地理','体育'];
+  const tNames = ['李建国','陈晓梅','王海燕','张志强','刘桂芳','周文斌','赵明宇','孙丽娟','吴启华','郑小芸'];
+  const teachers = subjects.map((s,i)=>({
+    id:'t'+(i+1), no:'T2026'+pad(i+1), name:tNames[i], subject:s,
+    position: i<6 ? '班主任' : (i===6?'教务主任':(i===7?'教研组长':'任课教师')),
+    phone:'138'+String(10000000 + i*137).slice(0,8), status:'在职'
+  }));
+  const cNames = ['七年级(1)班','七年级(2)班','八年级(1)班','八年级(2)班','九年级(1)班','九年级(2)班'];
+  const classes = cNames.map((n,i)=>({ id:'cl'+(i+1), name:n, gradeId:grades[Math.floor(i/2)].id, headTeacherId:'t'+(i+1) }));
+  const courses = subjects.map((s,i)=>({ id:'co'+(i+1), no:'K'+pad(i+1), name:s+'课程', subject:s, credit:i===9?2:4, status:'启用' }));
+
+  /* 42 名学生（每班 7 人） */
+  const surnames = ['黄','李','王','张','刘','陈','杨','赵','周','吴','徐','孙','马','朱','胡','郭','何','高','林','罗','梁','宋','唐','许','韩','冯','邓','曹','彭','曾','肖','田','董','潘','袁','蔡','蒋','余','于','杜','叶','程'];
+  const given = ['子涵','一诺','雨桐','浩然','思远','梓萱','佳怡','俊熙','欣妍','宇航','诗涵','明轩','嘉怡','博文','若曦','晨曦','语嫣','天佑','静怡','文昊','梦琪','泽宇','雅婷','鑫磊','紫涵','峻熙','可欣','立诚','晓彤','睿哲','沁怡','昊天','婉清','子墨','舒瑶','启航','沐阳','芷若','景行','安然','书瑶','奕辰'];
+  const students = [];
+  for(let ci=0; ci<6; ci++){
+    for(let j=0; j<7; j++){
+      const idx = ci*7 + j;
+      const st = idx===5 ? '转入' : idx===19 ? '休学' : idx===33 ? '转出' : '在读';
+      students.push({
+        id:'s'+pad(idx+1), no:'S2026'+pad(idx+1),
+        name:surnames[idx]+given[idx], gender: idx%2===0?'男':'女',
+        classId:'cl'+(ci+1), guardian:surnames[idx]+(idx%3===0?'父':'母'),
+        phone:'139'+String(20000000 + idx*311).slice(0,8), status:st
+      });
+    }
+  }
+
+  /* 课表：6 班 × 5 天 × 7 节，确定性生成 */
+  const schedule = [];
+  for(let ci=0; ci<6; ci++) for(let d=1; d<=5; d++) for(let p=1; p<=7; p++){
+    const si = (ci*2 + d*3 + p*2) % 10;
+    schedule.push({ id:`sc_${ci}_${d}_${p}`, classId:'cl'+(ci+1), day:d, period:p, courseId:'co'+(si+1), teacherId:'t'+(si+1) });
+  }
+
+  const exams = [
+    {id:'ex1',name:'2026秋季期中考试',date:shiftDay(-20)},
+    {id:'ex2',name:'12月月考',date:shiftDay(-3)}
+  ];
+  /* 成绩：每班 × 每场考试 × 语数英 3 科 × 7 人 */
+  const scores = [];
+  for(let ci=0; ci<6; ci++) for(let ei=0; ei<2; ei++) for(let si=0; si<3; si++) for(let j=0; j<7; j++){
+    const stu = students[ci*7+j];
+    scores.push({ id:`sr_${ci}_${ei}_${si}_${j}`, examId:exams[ei].id, classId:'cl'+(ci+1),
+      courseId:'co'+(si+1), studentId:stu.id, score:45 + ((j*17 + ci*11 + ei*7 + si*5) % 56) });
+  }
+
+  const notices = [
+    {id:'n1',title:'关于期末复习安排的通知',scope:'all',scopeId:'',scopeLabel:'全校',
+      content:'各年级组、全体教师：\n本学期期末复习自第 18 周起启动，请各备课组于本周五前提交复习计划至教务处。复习期间严格执行作息时间，不占用体育课与课间休息。\n教务处',
+      publisher:'王管理员',time:shiftDay(-2)+' 09:20',readBy:[]},
+    {id:'n2',title:'九年级体质健康测试安排',scope:'grade',scopeId:'g3',scopeLabel:'九年级',
+      content:'九年级全体同学请于本周三下午 14:30 在操场集合，参加体质健康测试。请穿运动服、运动鞋，携带学籍卡。因故不能参加者须由家长出具书面说明。',
+      publisher:'王管理员',time:shiftDay(-1)+' 15:05',readBy:[]},
+    {id:'n3',title:'七年级(1)班家长会通知',scope:'class',scopeId:'cl1',scopeLabel:'七年级(1)班',
+      content:'尊敬的家长：本班定于本周六上午 9:00 在教室召开家长会，请安排好时间准时出席。如有特殊情况请提前与班主任联系。',
+      publisher:'李建国',time:shiftDay(-3)+' 10:40',readBy:[]},
+    {id:'n4',title:'校园冬季安全提示',scope:'all',scopeId:'',scopeLabel:'全校',
+      content:'近期气温下降，请各班做好防寒保暖与用电安全教育；放学后及时关闭门窗、电源。发现安全隐患请第一时间报总务处。',
+      publisher:'王管理员',time:shiftDay(-6)+' 08:30',readBy:[]}
+  ];
+
+  const mkLeave = (id,sid,a,b,status,reason,type,opinion,approver) => ({
+    id, studentId:sid, classId:DB_findStudentClass(sid), startDate:a, endDate:b,
+    days:diffDays(a,b), reason, type, status, opinion, approver:approver||'',
+    applyTime:a+' 08:10', approveTime: status==='pending'?'':(b+' 16:00')
+  });
+  function DB_findStudentClass(sid){ const s = students.find(x=>x.id===sid); return s?s.classId:'cl1'; }
+  const leaves = [
+    mkLeave('l1','s1',today(),shiftDay(1),'approved','感冒发热需在家休息并就医','病假','同意，注意休息','李建国'),
+    mkLeave('l2','s9',today(),today(),'approved','参加市级学科竞赛','公假','同意','李建国'),
+    mkLeave('l3','s3',shiftDay(1),shiftDay(2),'pending','家中有事需随家长外出','事假','',''),
+    mkLeave('l4','s16',shiftDay(-1),today(),'pending','牙科复诊','病假','',''),
+    mkLeave('l5','s23',shiftDay(2),shiftDay(3),'pending','回户籍地办理证件','事假','',''),
+    mkLeave('l6','s30',shiftDay(-5),shiftDay(-4),'rejected','外出旅游','事假','未在教学安排内，不予批准','李建国')
+  ];
+
+  /* 最近 5 个工作日的点名记录 */
+  const attendance = [];
+  for(let k=1; k<=5; k++) for(let ci=0; ci<4; ci++){
+    const rec = {};
+    for(let j=0; j<7; j++){
+      const sid = 's'+pad(ci*7+j+1);
+      const m = (k*3 + ci*2 + j) % 13;
+      rec[sid] = m===0 ? 'absent' : (m===1||m===2 ? 'late' : 'present');
+    }
+    attendance.push({id:`at_${k}_${ci}`,classId:'cl'+(ci+1),date:shiftDay(-k),records:rec});
+  }
+
+  const adjust = [
+    {id:'a1',classId:'cl1',courseId:'co2',fromDay:2,fromPeriod:3,fromText:'周二 第3节',toDay:4,toPeriod:6,toText:'周四 第6节',reason:'数学教研活动冲突',applicant:'陈晓梅',time:shiftDay(-4)+' 11:20',status:'已确认'},
+    {id:'a2',classId:'cl3',courseId:'co1',fromDay:1,fromPeriod:1,fromText:'周一 第1节',toDay:3,toPeriod:5,toText:'周三 第5节',reason:'语文公开课调课',applicant:'李建国',time:shiftDay(-2)+' 09:05',status:'待确认'},
+    {id:'a3',classId:'cl5',courseId:'co4',fromDay:5,fromPeriod:4,fromText:'周五 第4节',toDay:2,toPeriod:7,toText:'周二 第7节',reason:'实验器材借用调整',applicant:'张志强',time:shiftDay(-1)+' 14:30',status:'待确认'}
+  ];
+
+  const logs = [
+    {id:'lg1',user:'系统',role:'system',action:'初始化演示数据',time:nowStr()},
+    {id:'lg2',user:'王管理员',role:'admin',action:'发布通知：校园冬季安全提示',time:shiftDay(-6)+' 08:31:00'},
+    {id:'lg3',user:'李建国',role:'head',action:'通过请假申请 l1',time:shiftDay(-1)+' 16:02:00'}
+  ];
+
+  return {
+    version:1,
+    school:{name:'桂林市示范中学',campuses},
+    grades, classes, teachers, students, courses, schedule, exams, scores,
+    notices, leaves, attendance, adjust, logs,
+    meta:{session:null}
+  };
+}
+
+/* ===================== C. 会话与权限 ===================== */
+const MENU = [
+  {group:'工作台',items:[{id:'dashboard',label:'首页看板',ico:'📊',roles:['admin','head','teacher']}]},
+  {group:'基础档案',items:[
+    {id:'org',label:'组织架构',ico:'🌳',roles:['admin']},
+    {id:'teachers',label:'教师档案',ico:'👨‍🏫',roles:['admin']},
+    {id:'students',label:'学生档案',ico:'🎓',roles:['admin','head']}
+  ]},
+  {group:'教务模块',items:[
+    {id:'courses',label:'课程库',ico:'📚',roles:['admin']},
+    {id:'schedule',label:'班级课表',ico:'📅',roles:['admin']},
+    {id:'mySchedule',label:'我的课表',ico:'🗓️',roles:['teacher']},
+    {id:'adjust',label:'调课登记',ico:'🔁',roles:['admin']}
+  ]},
+  {group:'考勤与请假',items:[
+    {id:'attendance',label:'课堂点名',ico:'✅',roles:['admin','head']},
+    {id:'leaves',label:'请假申请',ico:'📝',roles:['admin','head']},
+    {id:'attendanceReport',label:'考勤汇总',ico:'📈',roles:['admin','head']}
+  ]},
+  {group:'成绩管理',items:[
+    {id:'scoreEntry',label:'成绩录入',ico:'✍️',roles:['admin','teacher']},
+    {id:'scoreList',label:'成绩列表',ico:'📋',roles:['admin','head','teacher']},
+    {id:'scoreStats',label:'成绩统计',ico:'📉',roles:['admin','head','teacher']}
+  ]},
+  {group:'通知与审批',items:[
+    {id:'notices',label:'通知公告',ico:'📢',roles:['admin','head','teacher']},
+    {id:'approval',label:'审批中心',ico:'🛡️',roles:['admin','head']}
+  ]},
+  {group:'系统工具',items:[
+    {id:'tools',label:'数据导出',ico:'💾',roles:['admin']},
+    {id:'logs',label:'操作日志',ico:'🧾',roles:['admin']},
+    {id:'reset',label:'恢复演示数据',ico:'♻️',roles:['admin']}
+  ]},
+  /* 二期占位菜单：灰色不可进入 */
+  {group:'二期规划',items:[
+    {id:'ph:finance',label:'财务缴费',ico:'💰',roles:['admin','head','teacher'],ph:true},
+    {id:'ph:dorm',label:'宿舍管理',ico:'🛏️',roles:['admin','head','teacher'],ph:true},
+    {id:'ph:canteen',label:'食堂',ico:'🍚',roles:['admin','head','teacher'],ph:true},
+    {id:'ph:gate',label:'门禁对接',ico:'🚪',roles:['admin','head','teacher'],ph:true},
+    {id:'ph:hr',label:'人事薪资',ico:'🧑‍💼',roles:['admin','head','teacher'],ph:true},
+    {id:'ph:enroll',label:'招生报名',ico:'📨',roles:['admin','head','teacher'],ph:true}
+  ]}
+];
+const ROLE_USER = {
+  admin:  {name:'王管理员', role:'admin',   teacherId:'', classId:''},
+  head:   {name:'李建国',   role:'head',    teacherId:'t1', classId:'cl1'},
+  teacher:{name:'王海燕',   role:'teacher', teacherId:'t3', classId:''}
+};
+const Auth = {
+  session(){ return DB.get().meta.session; },
+  role(){ const s = this.session(); return s ? s.role : ''; },
+  key(){ const s = this.session(); return s ? s.role+':'+s.name : ''; },
+  login(role){
+    DB.get().meta.session = {...ROLE_USER[role]};
+    DB.save();
+    DB.log(`登录系统（${ROLE_NAME[role]}）`);
+  },
+  logout(){ DB.log('退出登录'); DB.get().meta.session = null; DB.save(); },
+  can(id){
+    const s = this.session(); if(!s) return false;
+    for(const g of MENU) for(const it of g.items) if(it.id===id) return !it.ph && it.roles.includes(s.role);
+    return false;
+  }
+};
+/* 当前用户可见的通知（任课教师按任教班级范围过滤） */
+function myClassIds(){
+  const s = Auth.session(); if(!s) return new Set();
+  if(s.role==='admin') return new Set(DB.all('classes').map(c=>c.id));
+  if(s.role==='head') return new Set([s.classId]);
+  return new Set(DB.all('schedule').filter(x=>x.teacherId===s.teacherId).map(x=>x.classId));
+}
+function visibleNotices(){
+  const s = Auth.session(); if(!s) return [];
+  if(s.role!=='teacher') return DB.all('notices');
+  const cids = myClassIds();
+  const gids = new Set(DB.all('classes').filter(c=>cids.has(c.id)).map(c=>c.gradeId));
+  return DB.all('notices').filter(n => n.scope==='all' ||
+    (n.scope==='class' && cids.has(n.scopeId)) || (n.scope==='grade' && gids.has(n.scopeId)));
+}
+const Router = {
+  current:'dashboard',
+  go(id){
+    if(id.startsWith('ph:')){ UI.toast('二期开发','info'); return; }
+    if(!Auth.can(id)){ UI.toast('无权限访问该页面','warn'); id='dashboard'; }
+    this.current = id;
+    renderShell();
+    const fn = Pages[id] || Pages.dashboard;
+    document.getElementById('content').innerHTML = fn();
+    document.getElementById('content').scrollTop = 0;
+  }
+};
+function showApp(){
+  document.getElementById('loginPage').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+}
+function showLogin(){
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('loginPage').classList.remove('hidden');
+}
+function renderShell(){
+  const s = Auth.session(); if(!s) return;
+  /* 左侧导航：按角色动态显示，二期项灰色占位 */
+  let nav = `<div class="side-brand"><span class="logo">🏫</span><span class="brand-text">内部管理平台</span></div><div class="side-nav">`;
+  for(const g of MENU){
+    const items = g.items.filter(it => it.ph || it.roles.includes(s.role));
+    if(!items.length) continue;
+    nav += `<div class="nav-group"><div class="group-title">${esc(g.group)}</div>`;
+    for(const it of items){
+      if(it.ph){
+        nav += `<div class="nav-item disabled" data-act="placeholder" title="二期开发"><span class="ico">${it.ico}</span><span class="nav-label">${esc(it.label)}</span></div>`;
+      }else{
+        const active = Router.current===it.id ? 'active' : '';
+        nav += `<div class="nav-item ${active}" data-act="nav" data-id="${it.id}" title="${esc(it.label)}"><span class="ico">${it.ico}</span><span class="nav-label">${esc(it.label)}</span></div>`;
+      }
+    }
+    nav += `</div>`;
+  }
+  nav += `</div><div class="side-foot">v1.0 一期演示版 · 离线运行</div>`;
+  document.getElementById('sidebar').innerHTML = nav;
+
+  const unread = visibleNotices().filter(n => !(n.readBy||[]).includes(Auth.key())).length;
+  document.getElementById('topbar').innerHTML = `
+    <button class="icon-btn" data-act="toggleSide" title="折叠/展开导航">☰</button>
+    <span class="top-school">🏫 ${esc(DB.get().school.name)}</span>
+    <span class="top-role">${ROLE_NAME[s.role]}</span>
+    <span class="grow"></span>
+    <span class="top-user">👤 ${esc(s.name)}</span>
+    <button class="icon-btn bell" data-act="bell" title="消息通知">🔔${unread?`<span class="dot">${unread}</span>`:''}</button>
+    <button class="btn sm" data-act="logout">退出</button>`;
+}
+
+/* ===================== D. UI 组件层 ===================== */
+const UI = {
+  toast(msg,type='ok'){
+    const box = document.getElementById('toastRoot');
+    const el = document.createElement('div');
+    el.className = 'toast '+type;
+    el.innerHTML = `<span style="margin-right:6px">${{ok:'✅',warn:'⚠️',info:'ℹ️'}[type]||'✅'}</span>${esc(msg)}`;
+    box.appendChild(el);
+    setTimeout(()=>{ el.style.opacity='0'; el.style.transform='translateX(20px)'; el.style.transition='.25s'; setTimeout(()=>el.remove(),260); }, 2600);
+  },
+  close(){ document.getElementById('modalRoot').innerHTML = ''; },
+  /* 通用弹窗表单：fields 支持 text/number/date/select/textarea */
+  modal(o){
+    const root = document.getElementById('modalRoot');
+    const fields = o.fields || [];
+    const optList = f => {
+      const arr = typeof f.options==='function' ? f.options() : (f.options||[]);
+      return arr.map(x => typeof x==='string' ? {v:x,l:x} : x);
+    };
+    const body = fields.map(f=>{
+      const val = (o.values && o.values[f.key] != null) ? o.values[f.key] : (f.def!=null?f.def:'');
+      let ctrl = '';
+      if(f.type==='select'){
+        ctrl = `<select class="inp" name="${f.key}" ${f.required?'required':''} ${f.readonly?'disabled':''}>${optList(f).map(x=>`<option value="${esc(x.v)}" ${String(x.v)===String(val)?'selected':''}>${esc(x.l)}</option>`).join('')}</select>`;
+      }else if(f.type==='textarea'){
+        ctrl = `<textarea name="${f.key}" rows="${f.rows||4}" ${f.required?'required':''} ${f.readonly?'readonly':''} placeholder="${esc(f.ph||'')}">${esc(val)}</textarea>`;
+      }else{
+        const t = f.type==='number'?'number':(f.type==='date'?'date':(f.type==='month'?'month':'text'));
+        ctrl = `<input class="inp" type="${t}" name="${f.key}" value="${esc(val)}" ${f.required?'required':''} ${f.readonly?'readonly':''} ${f.min!=null?'min="'+f.min+'"':''} ${f.max!=null?'max="'+f.max+'"':''} placeholder="${esc(f.ph||'')}">`;
+      }
+      return `<div class="field ${f.full?'full':''}"><label>${esc(f.label)}${f.required?' <span class="req">*</span>':''}</label>${ctrl}${f.hint?`<span class="hint">${esc(f.hint)}</span>`:''}</div>`;
+    }).join('');
+    const content = o.content ? `<div class="detail-box" style="margin-bottom:14px">${o.content}</div>` : '';
+    root.innerHTML = `<div class="mask" data-act="modal.mask"><div class="modal ${o.wide?'wide':''}">
+      <div class="modal-head"><h3>${esc(o.title||'编辑')}</h3><button class="icon-btn" data-act="modal.close">✕</button></div>
+      <form id="modalForm"><div class="modal-body">${content}${fields.length?`<div class="form-grid">${body}</div>`:''}</div>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-act="modal.close">${o.cancelText||'取消'}</button>
+        ${o.noSubmit?'':`<button type="submit" class="btn primary">${o.okText||'保存'}</button>`}
+      </div></form></div></div>`;
+    if(!o.noSubmit){
+      document.getElementById('modalForm').addEventListener('submit', e=>{
+        e.preventDefault();
+        const form = e.target, data = {};
+        fields.forEach(f=>{
+          const el = form.querySelector(`[name="${f.key}"]`);
+          if(!el) return;
+          data[f.key] = f.type==='number' ? (el.value===''?null:Number(el.value)) : String(el.value).trim();
+        });
+        const r = o.onSubmit ? o.onSubmit(data) : true;
+        if(r !== false) this.close();
+      });
+    }
+  },
+  /* 删除 / 重置等敏感操作二次确认 */
+  confirm(msg, onOk, title='操作确认'){
+    const root = document.getElementById('modalRoot');
+    root.innerHTML = `<div class="mask" data-act="modal.mask"><div class="modal" style="width:min(420px,100%)">
+      <div class="modal-head"><h3>${esc(title)}</h3><button class="icon-btn" data-act="modal.close">✕</button></div>
+      <div class="modal-body"><div class="confirm-text">⚠️ ${esc(msg)}</div></div>
+      <div class="modal-foot"><button class="btn" data-act="modal.close">取消</button>
+      <button class="btn danger" id="confirmOk">确定</button></div></div></div>`;
+    document.getElementById('confirmOk').addEventListener('click', ()=>{ this.close(); onOk(); });
+  }
+};
+
+/* ===================== E. 通用列表渲染层 ===================== */
+/* 列表状态：搜索词 / 筛选条件 / 当前页 / 每页条数 */
+const LS = {};
+function listState(name){ if(!LS[name]) LS[name] = {q:'',f:{},page:1,size:8}; return LS[name]; }
+function canFlag(v){ return typeof v==='function' ? v() : v; }
+function cfgRows(cfg){ return cfg.rows ? cfg.rows() : DB.all(cfg.table); }
+function rowSearchText(cfg,r){ return cfg.searchText ? cfg.searchText(r) : (cfg.searchKeys||[]).map(k=>r[k]).join(' '); }
+function listAreaHTML(name){
+  const cfg = CRUD[name], st = listState(name);
+  const q = st.q.trim().toLowerCase();
+  let rows = cfgRows(cfg).filter(r => !q || String(rowSearchText(cfg,r)).toLowerCase().includes(q));
+  (cfg.filters||[]).forEach(f=>{
+    const v = st.f[f.key];
+    if(v) rows = rows.filter(r => f.match ? f.match(r,v) : String(r[f.key])===v);
+  });
+  if(cfg.sort) rows = rows.slice().sort(cfg.sort);
+  const total = rows.length, pages = Math.max(1,Math.ceil(total/st.size));
+  if(st.page > pages) st.page = pages;
+  const start = (st.page-1)*st.size, pageRows = rows.slice(start,start+st.size);
+  const cols = cfg.columns;
+  let html = `<table class="table"><thead><tr>${cols.map(c=>`<th>${esc(c.label)}</th>`).join('')}<th>操作</th></tr></thead><tbody>`;
+  if(!pageRows.length){
+    html += `<tr><td colspan="${cols.length+1}"><div class="empty">🔍 暂无符合条件的数据</div></td></tr>`;
+  }else{
+    pageRows.forEach(r=>{
+      html += `<tr>${cols.map(c=>`<td>${c.render ? c.render(r) : esc(r[c.key])}</td>`).join('')}<td class="ops">`;
+      if(canFlag(cfg.canEdit)) html += `<button class="btn sm" data-act="edit" data-page="${name}" data-id="${esc(r.id)}">编辑</button>`;
+      if(canFlag(cfg.canDel))  html += `<button class="btn sm danger" data-act="del" data-page="${name}" data-id="${esc(r.id)}">删除</button>`;
+      if(cfg.rowActions) html += cfg.rowActions(r);
+      if(!canFlag(cfg.canEdit) && !canFlag(cfg.canDel) && !cfg.rowActions) html += '<span style="color:var(--muted)">—</span>';
+      html += `</td></tr>`;
+    });
+  }
+  html += `</tbody></table>`;
+  html += `<div class="pager"><span>共 ${total} 条 · 第 ${st.page}/${pages} 页</span><span class="grow"></span>`;
+  html += `<button class="btn ${st.page<=1?'':''}" data-act="ls.page" data-list="${name}" data-page="1" ${st.page<=1?'disabled':''}>首页</button>`;
+  html += `<button class="btn" data-act="ls.page" data-list="${name}" data-page="${st.page-1}" ${st.page<=1?'disabled':''}>上一页</button>`;
+  for(let p=1;p<=pages;p++) if(p===st.page || (p>=st.page-1 && p<=st.page+1))
+    html += `<button class="btn ${p===st.page?'cur':''}" data-act="ls.page" data-list="${name}" data-page="${p}">${p}</button>`;
+  html += `<button class="btn" data-act="ls.page" data-list="${name}" data-page="${st.page+1}" ${st.page>=pages?'disabled':''}>下一页</button>`;
+  html += `<button class="btn" data-act="ls.page" data-list="${name}" data-page="${pages}" ${st.page>=pages?'disabled':''}>末页</button></div>`;
+  return html;
+}
+function renderListArea(name){
+  const box = document.getElementById('la-'+name);
+  if(box) box.innerHTML = listAreaHTML(name);
+}
+/* 标准 CRUD 页面外壳：工具条（搜索 + 筛选 + 新增）+ 列表区 */
+function crudPage(name){
+  const cfg = CRUD[name], st = listState(name);
+  const filters = (cfg.filters||[]).map(f=>{
+    const arr = typeof f.opts==='function' ? f.opts() : f.opts;
+    return `<select class="sel" data-act="ls.f" data-list="${name}" data-key="${f.key}">
+      <option value="">${esc(f.allLabel||('全部'+f.label))}</option>
+      ${arr.map(x=>`<option value="${esc(x.v)}" ${String(st.f[f.key])===String(x.v)?'selected':''}>${esc(x.l)}</option>`).join('')}
+    </select>`;
+  }).join('');
+  return `<div class="page-head"><h2>${cfg.ico} ${esc(cfg.title)}</h2><p>${esc(cfg.desc||'')}</p></div>
+  <div class="card"><div class="toolbar">
+    <input class="search" data-act="ls.q" data-list="${name}" placeholder="${esc(cfg.searchPh||'搜索关键字…')}" value="${esc(st.q)}">
+    ${filters}<span class="grow"></span>
+    ${cfg.extraToolbar ? cfg.extraToolbar() : ''}
+    ${canFlag(cfg.canAdd) ? `<button class="btn primary" data-act="add" data-page="${name}">＋ ${esc(cfg.addText||'新增')}</button>` : ''}
+  </div><div id="la-${name}" class="list-area">${listAreaHTML(name)}</div></div>`;
+}
+
+/* ---------- E2. 各列表配置（数据、列、表单、筛选） ---------- */
+const subjectOpts = () => [...new Set(DB.all('teachers').map(t=>t.subject))].map(s=>({v:s,l:s}));
+const classOpts = () => DB.all('classes').map(c=>({v:c.id,l:c.name}));
+const teacherOpts = () => DB.all('teachers').map(t=>({v:t.id,l:t.name+'（'+t.subject+'）'}));
+const courseOpts = () => DB.all('courses').map(c=>({v:c.id,l:c.name}));
+const examOpts = () => DB.all('exams').map(e=>({v:e.id,l:e.name}));
+const studentOpts = () => DB.all('students').map(s=>({v:s.id,l:s.no+' '+s.name+'（'+clsName(s.classId)+'）'}));
+const leaveStatusMap = {pending:['待审批','warn'],approved:['已通过','ok'],rejected:['已驳回','danger']};
+const scopeOpts = () => [{v:'all',l:'全校'},
+  ...DB.all('grades').map(g=>({v:'grade:'+g.id,l:'年级 · '+g.name})),
+  ...DB.all('classes').map(c=>({v:'class:'+c.id,l:'班级 · '+c.name}))];
+
+const CRUD = {
+  teachers:{
+    table:'teachers',title:'教师档案',ico:'👨‍🏫',desc:'维护全校教师工号、学科、岗位与在职状态',addText:'新增教师',
+    searchKeys:['no','name','subject','position','phone'],searchPh:'搜索工号 / 姓名 / 学科 / 电话',
+    filters:[{key:'subject',label:'学科',opts:subjectOpts},{key:'status',label:'状态',opts:['在职','离职','退休']}],
+    columns:[
+      {label:'工号',key:'no'},{label:'姓名',render:r=>'<b>'+esc(r.name)+'</b>'},
+      {label:'学科',key:'subject'},{label:'岗位',key:'position'},{label:'联系电话',key:'phone'},
+      {label:'状态',render:r=>badge(r.status,r.status==='在职'?'ok':'')}
+    ],
+    fields:[
+      {key:'no',label:'工号',required:true},{key:'name',label:'姓名',required:true},
+      {key:'subject',label:'任教学科',type:'select',options:['语文','数学','英语','物理','化学','生物','道德与法治','历史','地理','体育'],required:true},
+      {key:'position',label:'岗位',type:'select',options:['班主任','任课教师','教研组长','教务主任','年级组长']},
+      {key:'phone',label:'联系电话'},{key:'status',label:'状态',type:'select',options:['在职','离职','退休'],def:'在职'}
+    ],
+    beforeSave:(d,id)=>{
+      if(DB.all('teachers').some(t=>t.no===d.no && t.id!==id)){ UI.toast('工号已存在','warn'); return false; }
+      return d;
+    },
+    canAdd:true,canEdit:true,canDel:true
+  },
+  students:{
+    table:'students',title:'学生档案',ico:'🎓',desc:'维护学生学籍信息，支持按班级筛选与状态管理',addText:'新增学生',
+    searchText:r=>[r.no,r.name,r.guardian,r.phone,clsName(r.classId)].join(' '),searchPh:'搜索学号 / 姓名 / 监护人 / 班级',
+    filters:[{key:'classId',label:'班级',opts:classOpts},{key:'status',label:'学籍状态',opts:['在读','转入','休学','转出']}],
+    columns:[
+      {label:'学号',key:'no'},{label:'姓名',render:r=>'<b>'+esc(r.name)+'</b>'},
+      {label:'性别',key:'gender'},{label:'班级',render:r=>esc(clsName(r.classId))},
+      {label:'监护人',key:'guardian'},{label:'联系电话',key:'phone'},
+      {label:'学籍状态',render:r=>badge(r.status,r.status==='在读'?'ok':(r.status==='休学'?'warn':''))}
+    ],
+    fields:[
+      {key:'no',label:'学号',required:true},{key:'name',label:'姓名',required:true},
+      {key:'gender',label:'性别',type:'select',options:['男','女']},
+      {key:'classId',label:'所在班级',type:'select',options:classOpts,required:true},
+      {key:'guardian',label:'监护人',required:true},{key:'phone',label:'联系电话'},
+      {key:'status',label:'学籍状态',type:'select',options:['在读','转入','休学','转出'],def:'在读'}
+    ],
+    beforeSave:(d,id)=>{
+      if(DB.all('students').some(s=>s.no===d.no && s.id!==id)){ UI.toast('学号已存在','warn'); return false; }
+      return d;
+    },
+    canAdd:true,canEdit:true,canDel:true
+  },
+  courses:{
+    table:'courses',title:'课程库',ico:'📚',desc:'统一管理全校课程与周课时，课表引用课程库数据',addText:'新增课程',
+    searchKeys:['no','name','subject'],searchPh:'搜索课程编号 / 名称 / 学科',
+    filters:[{key:'subject',label:'学科',opts:subjectOpts},{key:'status',label:'状态',opts:['启用','停用']}],
+    columns:[
+      {label:'课程编号',key:'no'},{label:'课程名称',render:r=>'<b>'+esc(r.name)+'</b>'},
+      {label:'所属学科',key:'subject'},{label:'周课时',render:r=>esc(r.credit)+' 节'},
+      {label:'状态',render:r=>badge(r.status,r.status==='启用'?'ok':'')}
+    ],
+    fields:[
+      {key:'no',label:'课程编号',required:true},{key:'name',label:'课程名称',required:true},
+      {key:'subject',label:'所属学科',type:'select',options:['语文','数学','英语','物理','化学','生物','道德与法治','历史','地理','体育'],required:true},
+      {key:'credit',label:'周课时',type:'number',min:1,max:20,def:4,required:true},
+      {key:'status',label:'状态',type:'select',options:['启用','停用'],def:'启用'}
+    ],
+    beforeSave:(d,id)=>{
+      if(DB.all('courses').some(c=>c.no===d.no && c.id!==id)){ UI.toast('课程编号已存在','warn'); return false; }
+      return d;
+    },
+    canAdd:true,canEdit:true,canDel:true
+  },
+  adjust:{
+    table:'adjust',title:'调课登记',ico:'🔁',desc:'仅做调课申请登记，不包含自动排课算法',addText:'登记调课',
+    searchText:r=>[clsName(r.classId),crsName(r.courseId),r.applicant,r.reason,r.fromText,r.toText].join(' '),
+    searchPh:'搜索班级 / 课程 / 申请人 / 事由',
+    filters:[{key:'classId',label:'班级',opts:classOpts},{key:'status',label:'状态',opts:['待确认','已确认','已取消']}],
+    columns:[
+      {label:'班级',render:r=>esc(clsName(r.classId))},{label:'课程',render:r=>esc(crsName(r.courseId))},
+      {label:'原时间',render:r=>esc(r.fromText)},{label:'调整到',render:r=>esc(r.toText)},
+      {label:'事由',render:r=>esc(r.reason)},{label:'申请人',key:'applicant'},
+      {label:'登记时间',key:'time'},{label:'状态',render:r=>badge(r.status,r.status==='已确认'?'ok':(r.status==='已取消'?'':'warn'))}
+    ],
+    fields:[
+      {key:'classId',label:'班级',type:'select',options:classOpts,required:true},
+      {key:'courseId',label:'课程',type:'select',options:courseOpts,required:true},
+      {key:'fromDay',label:'原星期',type:'select',options:dayNames.map((d,i)=>({v:i+1,l:d})),required:true},
+      {key:'fromPeriod',label:'原节次',type:'select',options:periodNames.map((p,i)=>({v:i+1,l:p})),required:true},
+      {key:'toDay',label:'调整到星期',type:'select',options:dayNames.map((d,i)=>({v:i+1,l:d})),required:true},
+      {key:'toPeriod',label:'调整到节次',type:'select',options:periodNames.map((p,i)=>({v:i+1,l:p})),required:true},
+      {key:'status',label:'状态',type:'select',options:['待确认','已确认','已取消'],def:'待确认'},
+      {key:'reason',label:'调课事由',type:'textarea',required:true,full:true}
+    ],
+    beforeSave:(d,id)=>{
+      d.fromDay=Number(d.fromDay); d.fromPeriod=Number(d.fromPeriod);
+      d.toDay=Number(d.toDay); d.toPeriod=Number(d.toPeriod);
+      d.fromText = dayNames[d.fromDay-1]+' '+periodNames[d.fromPeriod-1];
+      d.toText = dayNames[d.toDay-1]+' '+periodNames[d.toPeriod-1];
+      d.applicant = Auth.session().name;
+      d.time = id ? (DB.find('adjust',id).time) : nowStr();
+      return d;
+    },
+    canAdd:true,canEdit:true,canDel:true
+  },
+  leaves:{
+    table:'leaves',title:'请假申请',ico:'📝',desc:'学生请假单登记与班主任审批，天数按起止日期自动统计',addText:'新增请假单',
+    searchText:r=>[stuName(r.studentId),clsName(r.classId),r.reason,r.type].join(' '),
+    searchPh:'搜索学生 / 班级 / 事由',
+    filters:[{key:'classId',label:'班级',opts:classOpts},{key:'status',label:'审批状态',opts:[{v:'pending',l:'待审批'},{v:'approved',l:'已通过'},{v:'rejected',l:'已驳回'}]}],
+    sort:(a,b)=>String(b.applyTime).localeCompare(String(a.applyTime)),
+    columns:[
+      {label:'学生',render:r=>'<b>'+esc(stuName(r.studentId))+'</b>'},
+      {label:'班级',render:r=>esc(clsName(r.classId))},
+      {label:'类型',key:'type'},
+      {label:'起止日期',render:r=>esc(r.startDate)+' ~ '+esc(r.endDate)},
+      {label:'天数',render:r=>esc(r.days)+' 天'},
+      {label:'事由',render:r=>esc(r.reason)},
+      {label:'状态',render:r=>badge(leaveStatusMap[r.status][0],leaveStatusMap[r.status][1])},
+      {label:'审批人',render:r=>esc(r.approver||'—')}
+    ],
+    rowActions:r=> r.status==='pending'
+      ? `<button class="btn sm" data-act="leave.approve" data-id="${esc(r.id)}">通过</button><button class="btn sm danger" data-act="leave.reject" data-id="${esc(r.id)}">驳回</button>` : '',
+    fields:[
+      {key:'studentId',label:'请假学生',type:'select',options:studentOpts,required:true},
+      {key:'type',label:'请假类型',type:'select',options:['事假','病假','公假']},
+      {key:'startDate',label:'开始日期',type:'date',required:true,def:today()},
+      {key:'endDate',label:'结束日期',type:'date',required:true,def:today()},
+      {key:'reason',label:'请假事由',type:'textarea',required:true,full:true}
+    ],
+    beforeSave:(d,id)=>{
+      if(d.endDate < d.startDate){ UI.toast('结束日期不能早于开始日期','warn'); return false; }
+      d.days = diffDays(d.startDate,d.endDate);
+      d.classId = DB.find('students',d.studentId)?.classId || 'cl1';
+      if(!id){ d.status='pending'; d.applyTime=nowStr(); d.approver=''; d.opinion=''; d.approveTime=''; }
+      return d;
+    },
+    canAdd:true,canEdit:true,canDel:true
+  },
+  approval:{
+    table:'leaves',title:'审批中心',ico:'🛡️',desc:'汇总所有待审批请假单，审批时需填写审批意见',
+    rows:()=>DB.all('leaves').filter(l=>l.status==='pending'),
+    searchText:r=>[stuName(r.studentId),clsName(r.classId),r.reason,r.type].join(' '),
+    searchPh:'搜索学生 / 班级 / 事由',
+    filters:[{key:'classId',label:'班级',opts:classOpts}],
+    sort:(a,b)=>String(b.applyTime).localeCompare(String(a.applyTime)),
+    columns:[
+      {label:'学生',render:r=>'<b>'+esc(stuName(r.studentId))+'</b>'},
+      {label:'班级',render:r=>esc(clsName(r.classId))},
+      {label:'类型',key:'type'},
+      {label:'起止日期',render:r=>esc(r.startDate)+' ~ '+esc(r.endDate)},
+      {label:'天数',render:r=>esc(r.days)+' 天'},
+      {label:'事由',render:r=>esc(r.reason)},
+      {label:'申请时间',key:'applyTime'},
+      {label:'状态',render:r=>badge('待审批','warn')}
+    ],
+    rowActions:r=>`<button class="btn sm" data-act="leave.approve" data-id="${esc(r.id)}">通过</button><button class="btn sm danger" data-act="leave.reject" data-id="${esc(r.id)}">驳回</button>`,
+    canAdd:false,canEdit:false,canDel:false
+  },
+  notices:{
+    table:'notices',title:'通知公告',ico:'📢',desc:'发布全校 / 年级 / 班级范围通知，支持查看详情与标记已读',
+    rows:()=>visibleNotices(),addText:'发布通知',
+    searchText:r=>[r.title,r.content,r.publisher,r.scopeLabel].join(' '),searchPh:'搜索标题 / 内容 / 发布人',
+    filters:[
+      {key:'scope',label:'范围',opts:[{v:'all',l:'全校'},{v:'grade',l:'年级'},{v:'class',l:'班级'}]},
+      {key:'_read',label:'阅读状态',opts:[{v:'unread',l:'未读'},{v:'read',l:'已读'}],
+        match:(r,v)=> v==='read' ? (r.readBy||[]).includes(Auth.key()) : !(r.readBy||[]).includes(Auth.key())}
+    ],
+    sort:(a,b)=>String(b.time).localeCompare(String(a.time)),
+    columns:[
+      {label:'标题',render:r=>{
+        const un = !(r.readBy||[]).includes(Auth.key());
+        return `${un?'<span style="color:#c0392b">● </span>':''}<b>${esc(r.title)}</b>`;
+      }},
+      {label:'发布范围',render:r=>badge(r.scopeLabel,'')},
+      {label:'发布人',key:'publisher'},{label:'发布时间',key:'time'},
+      {label:'阅读状态',render:r=> (r.readBy||[]).includes(Auth.key()) ? badge('已读','ok') : badge('未读','warn')}
+    ],
+    rowActions:r=>`<button class="btn sm" data-act="notice.view" data-id="${esc(r.id)}">详情</button>`+
+      ((r.readBy||[]).includes(Auth.key()) ? '' : `<button class="btn sm" data-act="notice.read" data-id="${esc(r.id)}">标记已读</button>`),
+    fields:[
+      {key:'title',label:'通知标题',required:true,full:true},
+      {key:'scopeValue',label:'发布范围',type:'select',options:scopeOpts,required:true},
+      {key:'_blank',label:'发布人',type:'text',def:'',readonly:true,hint:'自动取当前登录人'},
+      {key:'content',label:'通知正文',type:'textarea',rows:6,required:true,full:true}
+    ],
+    beforeSave:(d,id)=>{
+      delete d._blank;
+      const sv = d.scopeValue||'all'; delete d.scopeValue;
+      if(sv==='all'){ d.scope='all'; d.scopeId=''; d.scopeLabel='全校'; }
+      else{
+        const [k,v] = sv.split(':'); d.scope=k; d.scopeId=v;
+        d.scopeLabel = k==='grade' ? grName(v) : clsName(v);
+      }
+      d.publisher = Auth.session().name;
+      d.time = id ? DB.find('notices',id).time : nowStr();
+      if(!id) d.readBy = [];
+      return d;
+    },
+    canAdd:()=>Auth.role()!=='teacher',canEdit:()=>Auth.role()!=='teacher',canDel:()=>Auth.role()!=='teacher'
+  },
+  scoreList:{
+    table:'scores',title:'成绩列表',ico:'📋',desc:'按班级 / 考试 / 科目查看成绩，支持修改与删除',
+    searchText:r=>[stuName(r.studentId),r.studentId,examName(r.examId),crsName(r.courseId)].join(' '),
+    searchPh:'搜索学生 / 考试 / 科目',
+    filters:[{key:'classId',label:'班级',opts:classOpts},{key:'examId',label:'考试',opts:examOpts},{key:'courseId',label:'科目',opts:courseOpts}],
+    columns:[
+      {label:'学生',render:r=>'<b>'+esc(stuName(r.studentId))+'</b>'},
+      {label:'学号',render:r=>esc(DB.find('students',r.studentId)?.no||'—')},
+      {label:'班级',render:r=>esc(clsName(r.classId))},
+      {label:'考试',render:r=>esc(examName(r.examId))},
+      {label:'科目',render:r=>esc(crsName(r.courseId))},
+      {label:'分数',render:r=>{
+        const c = r.score>=90?'ok':(r.score<60?'danger':'');
+        return `<b>${esc(r.score)}</b> ${badge(r.score>=90?'优秀':(r.score>=60?'合格':'待提升'),c)}`;
+      }}
+    ],
+    fields:[{key:'score',label:'分数（0-100）',type:'number',min:0,max:100,required:true}],
+    beforeSave:(d)=>{
+      if(d.score==null || d.score<0 || d.score>100){ UI.toast('分数须在 0-100 之间','warn'); return false; }
+      return d;
+    },
+    canAdd:false,canEdit:()=>Auth.role()!=='head',canDel:()=>Auth.role()!=='head'
+  },
+  logs:{
+    table:'logs',title:'操作日志',ico:'🧾',desc:'记录谁在什么时间做了什么操作，便于追溯',
+    searchText:r=>[r.user,r.action,r.time].join(' '),searchPh:'搜索操作人 / 操作内容 / 时间',
+    filters:[{key:'role',label:'角色',opts:[{v:'admin',l:'超级管理员'},{v:'head',l:'班主任'},{v:'teacher',l:'任课教师'},{v:'system',l:'系统'}]}],
+    columns:[
+      {label:'时间',key:'time'},{label:'操作人',render:r=>'<b>'+esc(r.user)+'</b>'},
+      {label:'角色',render:r=>badge(ROLE_NAME[r.role]||r.role,'')},
+      {label:'操作内容',render:r=>esc(r.action)}
+    ],
+    canAdd:false,canEdit:false,canDel:false
+  }
+};
+
+/* ===================== F. 页面渲染层 ===================== */
+/* 页面筛选状态（课表、点名、成绩录入、统计、报表等） */
+const VS = {
+  schedule:{classId:'cl1'},
+  attendance:{classId:'cl1',date:today(),q:''},
+  attendanceReport:{classId:'all',month:thisMonth()},
+  scoreEntry:{classId:'cl1',examId:'ex1',courseId:'co1'},
+  scoreStats:{classId:'all',examId:'ex1',courseId:'co1'}
+};
+function classSelect(group,key,allowAll){
+  const v = VS[group][key];
+  return `<select class="sel" data-act="vs.set" data-group="${group}" data-key="${key}">
+    ${allowAll?'<option value="all">全部班级</option>':''}
+    ${DB.all('classes').map(c=>`<option value="${c.id}" ${v===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}
+  </select>`;
+}
+function selectFilter(group,key,opts){
+  const v = VS[group][key];
+  return `<select class="sel" data-act="vs.set" data-group="${group}" data-key="${key}">
+    ${opts.map(o=>`<option value="${esc(o.v)}" ${v===o.v?'selected':''}>${esc(o.l)}</option>`).join('')}
+  </select>`;
+}
+function head(title,desc){ return `<div class="page-head"><h2>${title}</h2><p>${esc(desc)}</p></div>`; }
+function segBars(list,max,color){
+  if(!list.length) return '<div class="empty">暂无数据</div>';
+  return list.map(x=>`<div class="bar-row"><span class="bl">${esc(x.l)}</span>
+    <span class="bar-wrap"><span class="bar ${color||''}" style="width:${max?Math.max(2,x.n/max*100):0}%"></span></span>
+    <span class="bv">${x.n} ${x.unit||'人'}</span></div>`).join('');
+}
+
+const Pages = {};
+/* ---------- F1. 首页数据看板 ---------- */
+Pages.dashboard = function(){
+  const inSchool = DB.all('students').filter(s=>s.status==='在读'||s.status==='转入').length;
+  const onJob = DB.all('teachers').filter(t=>t.status==='在职').length;
+  const cls = DB.all('classes').length;
+  const t = today();
+  const todayLeaves = new Set(DB.all('leaves').filter(l=>l.status==='approved' && l.startDate<=t && l.endDate>=t).map(l=>l.studentId)).size;
+  const canApprove = ['admin','head'].includes(Auth.role());
+  const pending = canApprove ? DB.all('leaves').filter(l=>l.status==='pending').length : 0;
+  const unread = visibleNotices().filter(n=>!(n.readBy||[]).includes(Auth.key())).length;
+
+  /* 最近 7 天出勤概况 */
+  const week = [];
+  for(let k=6;k>=0;k--){
+    const d = shiftDay(-k);
+    const recs = DB.all('attendance').filter(a=>a.date===d);
+    let p=0,l=0,ab=0;
+    recs.forEach(a=>Object.values(a.records).forEach(v=>{ if(v==='present')p++; else if(v==='late')l++; else ab++; }));
+    const tot = p+l+ab;
+    week.push({l:d.slice(5),n:tot?Math.round(p/tot*100):0,tip:`${p}出勤 / ${l}迟到 / ${ab}缺勤`});
+  }
+  /* 成绩分数段 */
+  const sc = DB.all('scores').map(s=>s.score);
+  const segs = [
+    {l:'90-100 分',n:sc.filter(x=>x>=90).length},
+    {l:'80-89 分',n:sc.filter(x=>x>=80&&x<90).length},
+    {l:'70-79 分',n:sc.filter(x=>x>=70&&x<80).length},
+    {l:'60-69 分',n:sc.filter(x=>x>=60&&x<70).length},
+    {l:'60 分以下',n:sc.filter(x=>x<60).length}
+  ];
+  const maxSeg = Math.max(1,...segs.map(s=>s.n));
+  return head('📊 首页数据看板','全校关键指标一览 · 数据实时来源于本地演示库') + `
+  <div class="stat-grid">
+    <div class="stat-card"><div class="lb">🎓 在校学生数</div><div class="num">${inSchool}</div><div class="sub">含在读 / 转入学籍</div></div>
+    <div class="stat-card"><div class="lb">👨‍🏫 在职教师数</div><div class="num">${onJob}</div><div class="sub">共 ${DB.all('teachers').length} 条教师档案</div></div>
+    <div class="stat-card"><div class="lb">🏫 班级数</div><div class="num">${cls}</div><div class="sub">${DB.all('grades').length} 个年级 · 2 个校区</div></div>
+    <div class="stat-card"><div class="lb">📝 今日请假人数</div><div class="num">${todayLeaves}</div><div class="sub">已审批通过且覆盖今日</div></div>
+    <div class="stat-card"><div class="lb">🛡️ 待我审批</div><div class="num">${pending}</div><div class="sub">${canApprove?'待处理请假单':'当前角色无审批权限'}</div></div>
+    <div class="stat-card"><div class="lb">📢 未读通知</div><div class="num">${unread}</div><div class="sub">点击顶栏铃铛查看</div></div>
+  </div>
+  <div class="two-col">
+    <div class="card"><div class="card-title">📈 本周出勤概况</div>
+      ${week.map(w=>`<div class="bar-row"><span class="bl">${esc(w.l)}</span>
+        <span class="bar-wrap"><span class="bar green" style="width:${w.n}%"></span></span>
+        <span class="bv">${w.n}%</span></div>`).join('')}
+      <div class="mini-note">按最近 7 天点名记录统计出勤率（迟到、缺勤不计入出勤），无点名记录的日期显示 0%</div>
+    </div>
+    <div class="card"><div class="card-title">📉 成绩分数段简表</div>
+      ${segBars(segs,maxSeg,'orange')}
+      <div class="mini-note">共 ${sc.length} 条成绩记录，按全库分数分布统计</div>
+    </div>
+  </div>
+  <div class="card"><div class="card-title">⚡ 快捷入口</div><div class="quick">
+    ${canApprove?`<div class="q" data-act="nav" data-id="approval">🛡️ 处理 ${pending} 条待审批</div>`:''}
+    <div class="q" data-act="nav" data-id="notices">📢 查看通知（${unread} 条未读）</div>
+    ${Auth.can('attendance')?'<div class="q" data-act="nav" data-id="attendance">✅ 今日课堂点名</div>':''}
+    ${Auth.can('mySchedule')?'<div class="q" data-act="nav" data-id="mySchedule">🗓️ 查看我的课表</div>':''}
+    ${Auth.can('scoreEntry')?'<div class="q" data-act="nav" data-id="scoreEntry">✍️ 录入成绩</div>':''}
+  </div></div>`;
+};
+
+/* ---------- F2. 组织架构（校区 > 年级 > 班级树） ---------- */
+Pages.org = function(){
+  const db = DB.get();
+  let tree = `<div class="tree"><div class="tree-node"><div class="tree-line"><span>🏫</span><span class="t">${esc(db.school.name)}</span><span class="m">全校组织架构</span></div><div class="tree-children">`;
+  db.school.campuses.forEach(c=>{
+    tree += `<div class="tree-node"><div class="tree-line"><span>🏛️</span><span class="t">${esc(c.name)}</span><span class="m">校区</span></div><div class="tree-children">`;
+    db.grades.filter(g=>g.campusId===c.id).forEach(g=>{
+      tree += `<div class="tree-node"><div class="tree-line"><span>📗</span><span class="t">${esc(g.name)}</span><span class="m">年级 · ${db.classes.filter(x=>x.gradeId===g.id).length} 个班</span></div><div class="tree-children">`;
+      db.classes.filter(x=>x.gradeId===g.id).forEach(cl=>{
+        const cnt = db.students.filter(s=>s.classId===cl.id).length;
+        tree += `<div class="tree-node"><div class="tree-line"><span>🏫</span><span class="t">${esc(cl.name)}</span>
+          <span class="m">班主任：${esc(tchName(cl.headTeacherId))} · ${cnt} 名学生</span></div></div>`;
+      });
+      tree += `</div></div>`;
+    });
+    tree += `</div></div>`;
+  });
+  tree += `</div></div></div>`;
+  const summary = db.grades.map(g=>({l:g.name,n:db.students.filter(s=>s.classId && DB.find('classes',s.classId)?.gradeId===g.id).length}));
+  return head('🌳 组织架构','校区 → 年级 → 班级 三级树状展示') + `
+  <div class="two-col"><div class="card"><div class="card-title">组织树</div>${tree}</div>
+  <div><div class="card"><div class="card-title">各年级学生人数</div>${segBars(summary,Math.max(1,...summary.map(x=>x.n)))}</div>
+  <div class="card"><div class="card-title">结构说明</div>
+    <div class="detail-box">共 ${db.school.campuses.length} 个校区、${db.grades.length} 个年级、${db.classes.length} 个班级。\n班级信息（名称、年级、班主任）在「基础档案」中维护；本页为只读汇总视图，用于快速核对组织关系。</div>
+  </div></div></div>`;
+};
+
+/* ---------- F3. 标准 CRUD 页面挂载 ---------- */
+['teachers','students','courses','adjust','leaves','approval','notices','scoreList','logs'].forEach(k=>{
+  Pages[k] = () => crudPage(k);
+});
+
+/* ---------- F4. 班级课表 / 我的课表 ---------- */
+function timetableHTML(classId,filterTeacher){
+  let html = `<table class="timetable"><thead><tr><th>节次</th>${dayNames.map(d=>`<th>${d}</th>`).join('')}</tr></thead><tbody>`;
+  for(let p=1;p<=7;p++){
+    html += `<tr><td class="period">${periodNames[p-1]}${p===5?'<br><span style="font-weight:400;color:var(--muted);font-size:10px">下午</span>':''}</td>`;
+    for(let d=1;d<=5;d++){
+      const cell = DB.all('schedule').find(x=>x.classId===classId && x.day===d && x.period===p && (!filterTeacher || x.teacherId===filterTeacher));
+      html += cell
+        ? `<td><div class="cname">${esc(crsName(cell.courseId))}</div><div class="tname">${esc(tchName(cell.teacherId))}</div></td>`
+        : `<td class="rest">—</td>`;
+    }
+    html += `</tr>`;
+  }
+  return html + `</tbody></table>`;
+}
+Pages.schedule = function(){
+  const cid = VS.schedule.classId;
+  return head('📅 班级课表','周一至周五 · 每日 7 节，按班级查看（只读）') + `
+  <div class="card"><div class="toolbar"><label class="mini-note">选择班级</label>${classSelect('schedule','classId')}
+    <span class="grow"></span><span class="mini-note">共 ${DB.all('schedule').filter(x=>x.classId===cid).length} 节 / 周</span></div>
+    ${timetableHTML(cid)}</div>`;
+};
+Pages.mySchedule = function(){
+  const s = Auth.session(), tid = s.teacherId;
+  const mine = DB.all('schedule').filter(x=>x.teacherId===tid);
+  const t = DB.find('teachers',tid);
+  const todayDay = new Date().getDay(); // 0=周日
+  const todayList = todayDay>=1 && todayDay<=5 ? mine.filter(x=>x.day===todayDay).sort((a,b)=>a.period-b.period) : [];
+  /* 教师个人周课表：按节次 × 星期聚合（跨班级） */
+  let html = `<table class="timetable"><thead><tr><th>节次</th>${dayNames.map(d=>`<th>${d}</th>`).join('')}</tr></thead><tbody>`;
+  for(let p=1;p<=7;p++){
+    html += `<tr><td class="period">${periodNames[p-1]}</td>`;
+    for(let d=1;d<=5;d++){
+      const cell = mine.find(x=>x.day===d && x.period===p);
+      html += cell ? `<td><div class="cname">${esc(crsName(cell.courseId))}</div><div class="tname">${esc(clsName(cell.classId))}</div></td>` : `<td class="rest">—</td>`;
+    }
+    html += `</tr>`;
+  }
+  html += `</tbody></table>`;
+  return head('🗓️ 我的课表',`${t?t.name+' · '+t.subject:''} 教师个人课表`) + `
+  <div class="two-col">
+    <div class="card"><div class="card-title">本周课表（共 ${mine.length} 节）</div>${html}</div>
+    <div><div class="card"><div class="card-title">📌 今日课程（${dayNames[todayDay-1]||'周末'}）</div>
+      ${todayList.length ? todayList.map(x=>`<div class="tree-line"><span>🕐</span><span class="t">${periodNames[x.period-1]} ${esc(crsName(x.courseId))}</span><span class="m">${esc(clsName(x.classId))}</span></div>`).join('') : '<div class="empty">今天没有排课 🎉</div>'}
+    </div>
+    <div class="card"><div class="card-title">任教班级</div>
+      ${[...new Set(mine.map(x=>x.classId))].map(c=>`<div class="tree-line"><span>🏫</span><span class="t">${esc(clsName(c))}</span></div>`).join('')}
+    </div></div></div>`;
+};
+
+/* ---------- F5. 课堂点名 ---------- */
+Pages.attendance = function(){
+  const st = VS.attendance;
+  if(Auth.role()==='head') st.classId = Auth.session().classId; // 班主任仅本班
+  const exist = DB.all('attendance').find(a=>a.classId===st.classId && a.date===st.date);
+  const students = DB.all('students').filter(s=>s.classId===st.classId);
+  const opts = Auth.role()==='head'
+    ? `<select class="sel" disabled><option>${esc(clsName(st.classId))}</option></select>`
+    : classSelect('attendance','classId');
+  return head('✅ 课堂点名','选择班级与日期，对学生标记出勤 / 迟到 / 缺勤') + `
+  <div class="card"><div class="form-row">
+    <div class="f"><label>班级</label>${opts}</div>
+    <div class="f"><label>日期</label><input class="inp" type="date" value="${esc(st.date)}" data-act="vs.set" data-group="attendance" data-key="date"></div>
+    <div class="f"><label>搜索学生</label><input class="inp" placeholder="姓名 / 学号" value="${esc(st.q||'')}" data-act="att.q"></div>
+    <span class="grow"></span>
+    <button class="btn primary" data-act="attendance.save">💾 保存点名结果</button>
+  </div>
+  <form id="attForm"><div class="list-area"><table class="table att-list"><thead><tr>
+    <th>学号</th><th>姓名</th><th>出勤状态</th></tr></thead><tbody>
+    ${students.length ? students.map(s=>{
+      const v = exist?.records?.[s.id] || 'present';
+      return `<tr data-sname="${esc(s.name+' '+s.no)}"><td>${esc(s.no)}</td><td><b>${esc(s.name)}</b></td>
+      <td><div class="radio-group">
+        <label><input type="radio" name="att-${s.id}" value="present" ${v==='present'?'checked':''}> ✅ 出勤</label>
+        <label><input type="radio" name="att-${s.id}" value="late" ${v==='late'?'checked':''}> 🕐 迟到</label>
+        <label><input type="radio" name="att-${s.id}" value="absent" ${v==='absent'?'checked':''}> ❌ 缺勤</label>
+      </div></td></tr>`;
+    }).join('') : `<tr><td colspan="3"><div class="empty">该班级暂无学生</div></td></tr>`}
+  </tbody></table></div></form>
+  <div class="mini-note">${exist?'该日期已有点名记录，保存将覆盖原结果 ✅':'该日期尚未点名，保存后将生成新记录'} · 共 ${students.length} 名学生</div>
+  </div>`;
+};
+
+/* ---------- F6. 考勤汇总报表 ---------- */
+Pages.attendanceReport = function(){
+  const st = VS.attendanceReport;
+  const recs = DB.all('attendance').filter(a=>a.date.startsWith(st.month) && (st.classId==='all'||a.classId===st.classId));
+  const rows = recs.map(a=>{
+    const v = Object.values(a.records); const p=v.filter(x=>x==='present').length, l=v.filter(x=>x==='late').length, ab=v.filter(x=>x==='absent').length;
+    return {date:a.date,classId:a.classId,total:v.length,p,l,ab,rate:v.length?Math.round(p/v.length*100):0};
+  }).sort((a,b)=>b.date.localeCompare(a.date));
+  const sum = rows.reduce((o,r)=>({total:o.total+r.total,p:o.p+r.p,l:o.l+r.l,ab:o.ab+r.ab}),{total:0,p:0,l:0,ab:0});
+  const rate = sum.total ? Math.round(sum.p/sum.total*100) : 0;
+  const page = Math.max(1, st.page||1), size=8, pages=Math.max(1,Math.ceil(rows.length/size));
+  const shown = rows.slice((page-1)*size,page*size);
+  return head('📈 考勤汇总报表','按班级、月份汇总点名数据') + `
+  <div class="card"><div class="form-row">
+    <div class="f"><label>班级</label>${classSelect('attendanceReport','classId',true)}</div>
+    <div class="f"><label>月份</label><input class="inp" type="month" value="${esc(st.month)}" data-act="vs.set" data-group="attendanceReport" data-key="month"></div>
+    <span class="grow"></span><span class="mini-note">共 ${rows.length} 条点名记录</span>
+  </div>
+  <div class="kpi">
+    <div class="k"><div class="l">应到人次</div><div class="v">${sum.total}</div></div>
+    <div class="k"><div class="l">出勤人次</div><div class="v" style="color:var(--ok)">${sum.p}</div></div>
+    <div class="k"><div class="l">迟到 / 缺勤</div><div class="v" style="color:var(--warn)">${sum.l} / ${sum.ab}</div></div>
+    <div class="k"><div class="l">出勤率</div><div class="v" style="color:var(--primary)">${rate}%</div></div>
+  </div>
+  <div class="list-area"><table class="table"><thead><tr><th>日期</th><th>班级</th><th>应到</th><th>出勤</th><th>迟到</th><th>缺勤</th><th>出勤率</th></tr></thead><tbody>
+    ${shown.length ? shown.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(clsName(r.classId))}</td><td>${r.total}</td>
+      <td>${r.p}</td><td>${r.l}</td><td>${r.ab}</td><td>${badge(r.rate+'%',r.rate>=90?'ok':(r.rate>=75?'warn':'danger'))}</td></tr>`).join('')
+      : `<tr><td colspan="7"><div class="empty">该月份暂无考勤记录</div></td></tr>`}
+  </tbody></table></div>
+  <div class="pager"><span>共 ${rows.length} 条 · 第 ${page}/${pages} 页</span><span class="grow"></span>
+    <button class="btn" data-act="report.page" data-page="${page-1}" ${page<=1?'disabled':''}>上一页</button>
+    <button class="btn" data-act="report.page" data-page="${page+1}" ${page>=pages?'disabled':''}>下一页</button></div>
+  </div>`;
+};
+
+/* ---------- F7. 成绩录入 / 统计 ---------- */
+/* 任课教师只可录入本人任教学科的课程 */
+function entryCourseOpts(){
+  const st = VS.scoreEntry;
+  let list = DB.all('courses');
+  if(Auth.role()==='teacher'){
+    const sub = DB.find('teachers',Auth.session().teacherId)?.subject;
+    list = list.filter(c=>c.subject===sub);
+  }
+  const opts = list.map(c=>({v:c.id,l:c.name}));
+  if(!opts.some(o=>o.v===st.courseId)) st.courseId = opts[0]?.v || '';
+  return opts;
+}
+Pages.scoreEntry = function(){
+  const st = VS.scoreEntry;
+  const students = DB.all('students').filter(s=>s.classId===st.classId);
+  const rows = students.map(s=>{
+    const rec = DB.all('scores').find(x=>x.studentId===s.id && x.examId===st.examId && x.courseId===st.courseId);
+    return `<tr><td>${esc(s.no)}</td><td><b>${esc(s.name)}</b></td>
+      <td><input class="score-input" type="number" min="0" max="100" name="score-${s.id}" value="${rec?esc(rec.score):''}" placeholder="未录入"></td>
+      <td>${rec?badge('已录入','ok'):badge('未录入','warn')}</td></tr>`;
+  }).join('');
+  return head('✍️ 成绩录入','选择班级、考试、科目后批量录入 / 修改分数') + `
+  <div class="card"><div class="form-row">
+    <div class="f"><label>班级</label>${classSelect('scoreEntry','classId')}</div>
+    <div class="f"><label>考试</label>${selectFilter('scoreEntry','examId',examOpts())}</div>
+    <div class="f"><label>科目</label>${selectFilter('scoreEntry','courseId',entryCourseOpts())}</div>
+    <span class="grow"></span><button class="btn primary" data-act="scoreEntry.save">💾 批量保存</button>
+  </div>
+  <div class="mini-note" style="margin-bottom:10px">当前：${esc(clsName(st.classId))} · ${esc(examName(st.examId))} · ${esc(crsName(st.courseId))} ｜ 留空表示不修改，分数范围 0-100</div>
+  <div class="list-area"><table class="table"><thead><tr><th>学号</th><th>姓名</th><th>分数</th><th>状态</th></tr></thead><tbody>
+    ${rows || `<tr><td colspan="4"><div class="empty">该班级暂无学生</div></td></tr>`}
+  </tbody></table></div></div>`;
+};
+Pages.scoreStats = function(){
+  const st = VS.scoreStats;
+  const list = DB.all('scores').filter(x =>
+    (st.classId==='all'||x.classId===st.classId) && x.examId===st.examId && x.courseId===st.courseId);
+  const nums = list.map(x=>x.score);
+  const avg = nums.length ? (nums.reduce((a,b)=>a+b,0)/nums.length).toFixed(1) : '—';
+  const max = nums.length ? Math.max(...nums) : '—', min = nums.length ? Math.min(...nums) : '—';
+  const segs = [
+    {l:'90-100 分',n:nums.filter(x=>x>=90).length},{l:'80-89 分',n:nums.filter(x=>x>=80&&x<90).length},
+    {l:'70-79 分',n:nums.filter(x=>x>=70&&x<80).length},{l:'60-69 分',n:nums.filter(x=>x>=60&&x<70).length},
+    {l:'60 分以下',n:nums.filter(x=>x<60).length}
+  ];
+  return head('📉 成绩统计','按班级 / 考试 / 科目统计平均分、最高分、最低分与分数段人数') + `
+  <div class="card"><div class="form-row">
+    <div class="f"><label>班级</label>${classSelect('scoreStats','classId',true)}</div>
+    <div class="f"><label>考试</label>${selectFilter('scoreStats','examId',examOpts())}</div>
+    <div class="f"><label>科目</label>${selectFilter('scoreStats','courseId',courseOpts())}</div>
+    <span class="grow"></span><span class="mini-note">共 ${nums.length} 条成绩</span>
+  </div>
+  <div class="kpi">
+    <div class="k"><div class="l">平均分</div><div class="v">${avg}</div></div>
+    <div class="k"><div class="l">最高分</div><div class="v" style="color:var(--ok)">${max}</div></div>
+    <div class="k"><div class="l">最低分</div><div class="v" style="color:var(--danger)">${min}</div></div>
+    <div class="k"><div class="l">参考人数</div><div class="v">${nums.length}</div></div>
+  </div>
+  <div class="card-title">分数段人数分布</div>${segBars(segs,Math.max(1,...segs.map(s=>s.n)),'orange')}
+  </div>`;
+};
+
+/* ---------- F8. 系统工具 / 重置 ---------- */
+function toolsInner(){
+  const db = DB.get();
+  const tables = [['students','学生'],['teachers','教师'],['classes','班级'],['courses','课程'],
+    ['schedule','课表'],['scores','成绩'],['notices','通知'],['leaves','请假'],['attendance','点名'],['logs','日志']];
+  return `<div class="two-col">
+    <div class="card"><div class="card-title">💾 数据导出</div>
+      <div class="detail-box" style="margin-bottom:12px">将当前浏览器中的全部业务数据打包为 JSON 文件下载，可用于备份或迁移到真实后端。</div>
+      ${tables.map(([k,l])=>`<span class="badge" style="margin:0 6px 6px 0;display:inline-block">${l} ${db[k].length}</span>`).join('')}
+      <div style="margin-top:14px"><button class="btn primary" data-act="export.json">⬇️ 导出 JSON 备份</button></div>
+    </div>
+    <div class="card"><div class="card-title">♻️ 恢复初始演示数据</div>
+      <div class="detail-box" style="margin-bottom:12px">清空当前全部修改（含新增、审批、已读、日志），重新生成一套完整演示数据。此操作不可撤销，请先导出备份。</div>
+      <button class="btn danger" data-act="reset.db">恢复初始演示数据</button>
+    </div></div>`;
+}
+Pages.tools = () => head('💾 系统工具','数据备份导出与演示数据恢复') + toolsInner();
+Pages.reset = () => head('♻️ 恢复演示数据','将本地数据还原到首次打开时的状态') + toolsInner();
+
+/* ===================== G. 动作分发与事件绑定 ===================== */
+const Actions = {
+  /* 登录 / 框架 */
+  login(el){
+    Auth.login(el.dataset.role); showApp(); Router.go('dashboard');
+    UI.toast(`已以「${ROLE_NAME[el.dataset.role]}」身份登录`,'ok');
+  },
+  logout(){
+    UI.confirm('确定退出当前登录吗？', ()=>{ Auth.logout(); showLogin(); UI.toast('已退出登录','info'); });
+  },
+  toggleSide(){ document.body.classList.toggle('side-collapsed'); },
+  nav(el){ Router.go(el.dataset.id); },
+  placeholder(){ UI.toast('二期开发','info'); },
+  bell(){ Router.go('notices'); },
+  'modal.close'(){ UI.close(); },
+  'modal.mask'(el,e){ if(e.target===el) UI.close(); },
+
+  /* 通用列表：搜索 / 筛选 / 分页 */
+  'ls.q'(el){ const st=listState(el.dataset.list); st.q=el.value; st.page=1; renderListArea(el.dataset.list); },
+  'ls.f'(el){ const st=listState(el.dataset.list); st.f[el.dataset.key]=el.value; st.page=1; renderListArea(el.dataset.list); },
+  'ls.page'(el){ const st=listState(el.dataset.list); st.page=Number(el.dataset.page); renderListArea(el.dataset.list); },
+
+  /* 通用 CRUD：新增 / 编辑 / 删除（删除前二次确认） */
+  add(el){
+    const name = el.dataset.page, cfg = CRUD[name];
+    if(!cfg || !canFlag(cfg.canAdd)) return;
+    UI.modal({title:'新增 · '+cfg.title, fields:cfg.fields, values:{}, onSubmit:d=>{
+      const r = cfg.beforeSave ? cfg.beforeSave(d,null) : d;
+      if(r===false) return false;
+      DB.insert(cfg.table, {id:uid(name), ...r});
+      DB.log(`新增${cfg.title}：${r.title||r.name||r.no||r.reason||r.id||''}`);
+      UI.toast('新增成功','ok'); Router.go(name); return true;
+    }});
+  },
+  edit(el){
+    const name = el.dataset.page, cfg = CRUD[name], row = DB.find(cfg.table, el.dataset.id);
+    if(!cfg || !row || !canFlag(cfg.canEdit)) return;
+    const values = {...row};
+    if(name==='notices') values.scopeValue = row.scope==='all'?'all':row.scope+':'+row.scopeId;
+    UI.modal({title:'编辑 · '+cfg.title, fields:cfg.fields, values, onSubmit:d=>{
+      const r = cfg.beforeSave ? cfg.beforeSave(d,row.id) : d;
+      if(r===false) return false;
+      DB.update(cfg.table,row.id,r);
+      DB.log(`修改${cfg.title}：${r.title||r.name||r.no||row.id}`);
+      UI.toast('修改成功','ok'); Router.go(name); return true;
+    }});
+  },
+  del(el){
+    const name = el.dataset.page, cfg = CRUD[name], row = DB.find(cfg.table, el.dataset.id);
+    if(!cfg || !row || !canFlag(cfg.canDel)) return;
+    const label = row.title||row.name||row.no||row.reason||row.id;
+    UI.confirm(`确定删除「${label}」吗？删除后不可恢复。`, ()=>{
+      DB.remove(cfg.table,row.id);
+      DB.log(`删除${cfg.title}：${label}`);
+      UI.toast('已删除','ok'); Router.go(name);
+    },'删除确认');
+  },
+
+  /* 通知：详情 / 已读 */
+  'notice.view'(el){
+    const n = DB.find('notices',el.dataset.id); if(!n) return;
+    UI.modal({title:'📢 '+n.title, noSubmit:true, cancelText:'关闭',
+      content:`<b>发布范围：</b>${esc(n.scopeLabel)}　<b>发布人：</b>${esc(n.publisher)}　<b>时间：</b>${esc(n.time)}\n\n${esc(n.content)}`});
+  },
+  'notice.read'(el){
+    const n = DB.find('notices',el.dataset.id); if(!n) return;
+    n.readBy = n.readBy||[];
+    if(!n.readBy.includes(Auth.key())){ n.readBy.push(Auth.key()); DB.save(); DB.log(`标记已读通知：${n.title}`); }
+    UI.toast('已标记为已读','ok'); renderShell(); Router.go('notices');
+  },
+
+  /* 请假审批 / 审批中心 */
+  'leave.approve'(el){ openApproval(el.dataset.id,'approved'); },
+  'leave.reject'(el){ openApproval(el.dataset.id,'rejected'); },
+
+  /* 页面筛选状态（下拉 / 日期，change 后立即重渲染当前页） */
+  'vs.set'(el){
+    const g=el.dataset.group, k=el.dataset.key;
+    VS[g][k] = el.value;
+    if(g==='attendanceReport'||g==='scoreStats') VS[g].page=1;
+    Router.go(Router.current);
+  },
+  'att.q'(el){
+    VS.attendance.q = el.value.trim().toLowerCase();
+    document.querySelectorAll('#attForm tr[data-sname]').forEach(tr=>{
+      tr.style.display = tr.dataset.sname.toLowerCase().includes(VS.attendance.q) ? '' : 'none';
+    });
+  },
+  'attendance.save'(){
+    const st = VS.attendance;
+    const records = {};
+    document.querySelectorAll('#attForm input[type=radio]:checked').forEach(r=>{ records[r.name.slice(4)] = r.value; });
+    if(!Object.keys(records).length){ UI.toast('没有可保存的点名记录','warn'); return; }
+    const exist = DB.all('attendance').find(a=>a.classId===st.classId && a.date===st.date);
+    if(exist) DB.update('attendance',exist.id,{records});
+    else DB.insert('attendance',{id:uid('at'),classId:st.classId,date:st.date,records});
+    DB.log(`课堂点名：${clsName(st.classId)} ${st.date}（${Object.keys(records).length}人）`);
+    UI.toast('点名结果已保存','ok'); Router.go('attendance');
+  },
+  'report.page'(el){ VS.attendanceReport.page = Number(el.dataset.page); Router.go('attendanceReport'); },
+  'scoreEntry.save'(){
+    const st = VS.scoreEntry;
+    let n = 0;
+    document.querySelectorAll('[name^="score-"]').forEach(inp=>{
+      if(inp.value==='') return;
+      const v = Number(inp.value);
+      if(v<0 || v>100){ UI.toast('分数须在 0-100 之间','warn'); return; }
+      const sid = inp.name.slice(6);
+      const exist = DB.all('scores').find(x=>x.studentId===sid && x.examId===st.examId && x.courseId===st.courseId);
+      if(exist) DB.update('scores',exist.id,{score:v});
+      else DB.insert('scores',{id:uid('sr'),examId:st.examId,classId:st.classId,courseId:st.courseId,studentId:sid,score:v});
+      n++;
+    });
+    DB.log(`成绩录入：${clsName(st.classId)} / ${examName(st.examId)} / ${crsName(st.courseId)}（${n}条）`);
+    UI.toast(`已保存 ${n} 条成绩`,'ok'); Router.go('scoreEntry');
+  },
+  'export.json'(){
+    const data = JSON.stringify(DB.get(),null,2);
+    const blob = new Blob([data],{type:'application/json;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download=`school-backup-${today()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    DB.log('导出 JSON 数据备份'); UI.toast('备份文件已下载','ok');
+  },
+  'reset.db'(){
+    UI.confirm('将清空全部本地修改并恢复初始演示数据，确定继续吗？', ()=>{
+      const role = Auth.role();
+      DB.reset(); Auth.login(role);
+      Router.go('dashboard'); UI.toast('已恢复初始演示数据','ok');
+    },'恢复演示数据');
+  }
+};
+function openApproval(id,status){
+  const l = DB.find('leaves',id); if(!l) return;
+  const ok = status==='approved';
+  UI.modal({title:(ok?'✅ 审批通过':'⛔ 驳回申请')+' · '+stuName(l.studentId),
+    content:`<b>学生：</b>${esc(stuName(l.studentId))}（${esc(clsName(l.classId))}）　<b>日期：</b>${esc(l.startDate)} ~ ${esc(l.endDate)}（${l.days} 天）
+<b>类型：</b>${esc(l.type)}　<b>事由：</b>${esc(l.reason)}`,
+    fields:[{key:'opinion',label:'审批意见',type:'textarea',rows:3,required:!ok,full:true,def:ok?'同意':''}],
+    okText:ok?'确认通过':'确认驳回',
+    onSubmit:d=>{
+      DB.update('leaves',id,{status,opinion:d.opinion||(ok?'同意':''),approver:Auth.session().name,approveTime:nowStr()});
+      DB.log(`${ok?'通过':'驳回'}请假申请：${stuName(l.studentId)}（${id}）`);
+      UI.toast('审批已提交','ok'); Router.go(Router.current); return true;
+    }});
+}
+
+/* 全局事件委托：click / input / change 统一分发，弹窗表单单独绑定 */
+function bindEvents(){
+  document.addEventListener('click', e=>{
+    const el = e.target.closest('[data-act]'); if(!el) return;
+    const fn = Actions[el.dataset.act];
+    if(fn) fn(el,e);
+  });
+  document.addEventListener('input', e=>{
+    const el = e.target.closest('[data-act]'); if(!el) return;
+    if(el.dataset.act==='ls.q' || el.dataset.act==='att.q') Actions[el.dataset.act](el,e);
+  });
+  document.addEventListener('change', e=>{
+    const el = e.target.closest('[data-act]'); if(!el) return;
+    if(el.dataset.act==='ls.f' || el.dataset.act==='vs.set') Actions[el.dataset.act](el,e);
+  });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape') UI.close(); });
+}
+
+/* ===================== H. 启动入口 ===================== */
+(function boot(){
+  DB.get();                       // 首次打开自动初始化演示数据
+  bindEvents();
+  if(Auth.session()){ showApp(); Router.go('dashboard'); }
+  else showLogin();
+})();
+</script>
+</body>
+</html>
