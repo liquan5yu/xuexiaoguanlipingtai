@@ -7,8 +7,10 @@
 GitHub Pages 地址：
 
 ```
-https://<你的GitHub用户名>.github.io/xuexiaoguanlipingtai/
+https://liquan5yu.github.io/xuexiaoguanlipingtai/
 ```
+
+仓库地址：https://github.com/liquan5yu/xuexiaoguanlipingtai
 
 > 首次开启 Pages 后需要 1–3 分钟生效，若刚打开是 404，等一会儿刷新即可。
 
